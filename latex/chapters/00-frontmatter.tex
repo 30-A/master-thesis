@@ -1,0 +1,67 @@
+\begin{titlepage}
+  \centering
+  \setlength{\parskip}{0pt}
+  \includegraphics[width=0.3\textwidth]{logo.png}
+
+  \vspace{2cm}
+  \rule{0.65\textwidth}{0.6pt}
+
+  \vspace{0.45cm}
+  {\fontsize{24}{29}\selectfont\bfseries Conformal Prediction for Ordinal Toxicity Classification\par}
+
+  \vspace{0.45cm}
+  \rule{0.65\textwidth}{0.6pt}
+
+  \vspace{2cm}
+  {\Large\bfseries Mohamed Amine Aouini\par}
+
+  \vspace{2cm}
+  A thesis submitted in partial fulfilment of the requirements\\
+  for the degree of
+
+  \vspace{0.5cm}
+  {\large\bfseries MEng Computer Science\par}
+
+  \vspace{2cm}
+  Supervised by \textbf{Dr. Muhammad Usman}
+
+  \vfill
+  December 2026
+\end{titlepage}
+
+\clearpage
+\setcounter{page}{2}
+\thispagestyle{empty}
+\pdfbookmark[0]{Declaration of Authorship}{authorship}
+\noindent{\Huge\bfseries Declaration of Authorship\par}
+\vspace{2em}
+
+\noindent I confirm that this Master's thesis is my own work and I have documented all sources and material used.
+
+\vspace{3cm}
+
+\noindent
+\begin{minipage}[t]{0.45\textwidth}
+  \rule{\linewidth}{0.4pt}
+  \smallskip
+  Place and date
+\end{minipage}
+\hfill
+\begin{minipage}[t]{0.45\textwidth}
+  \rule{\linewidth}{0.4pt}
+  \smallskip
+  Signature
+\end{minipage}
+\vspace{1cm}
+
+\clearpage
+\pagestyle{plain}
+\pdfbookmark[0]{Abstract}{abstract}
+\vspace*{\fill}
+{\Huge\bfseries Abstract\par}
+\vspace{0.8em}
+Most machine learning classifiers only output a single class without quantifying their uncertainty. Conformal prediction addresses this by returning a set of plausible classes and guarantees that the set would contain the true class with at least a user-chosen probability, assuming the calibration and the new data are exchangeable. In ordinal classification however standard conformal prediction can produce noncontiguous sets that skip intermediate classes (gaps). Despite being well studied in other fields, ordinal conformal prediction remains underexplored in cheminformatics. This thesis evaluates whether using an ordinal nonconformity score improves the prediction sets on the Collaborative Acute Toxicity Modeling Suite (CATMoS) dataset, which includes chemicals labelled into one of five ordered categories based on how harmful they are if swallowed. We use the ranked probability score (RPS) as an ordinal nonconformity score and the least ambiguous set-valued classifier (LAC) as the non-ordinal baseline.Both scores were compared before and after filling gaps using marginal calibration which uses one shared threshold, and class-conditional calibration which uses a separate threshold for each class. The overall coverage for marginal RPS was 90.1\% using a 90\% target. The average set size was similar for both scores (2.14 vs 2.13) but LAC had a 6.3\% gap rate compared to zero for RPS. However, the coverage of the minority class was only 58.1\% for RPS and 69.8\% for LAC, but class-conditional calibration mitigated this issue and increased the RPS coverage for this class to 88.2\% while also increasing the average set size from 2.14 to 2.48 and returning some noncontiguous sets. Class-conditional RPS had overall smaller sets than class-conditional LAC after filling their gaps  (2.49 vs 3.08) while achieving slightly lower overall coverage (90.3\% vs 91.9\%). Supplementary comparisons using adaptive prediction sets (APS) and Ordinal APS showed similar trade-offs between coverage, set size and contiguity. Overall, RPS improved contiguity and produced smaller sets than LAC when using class-conditional calibration, while class-conditional calibration was needed for a valid coverage of the rare classes.
+
+\vspace{2em}
+\noindent\textbf{Keywords:} Conformal prediction, ordinal classification, ranked probability score, QSAR, toxicity prediction.
+\vspace*{\fill}

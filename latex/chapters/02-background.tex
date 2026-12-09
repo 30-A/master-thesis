@@ -1,0 +1,141 @@
+\chapter{Background}
+\label{chap:background}
+
+\section{The CATMoS dataset}
+
+U.S. agencies organised an international project called the Collaborative Acute Toxicity Modeling Suite (CATMoS), with an objective to develop QSAR models that predict how harmful a chemical is to rats if swallowed i.e. rat acute oral toxicity \citep{mansouri2021}. The CATMoS dataset contains five target labels, also called endpoints: median lethal dose (LD50), the four U.S. Environmental Protection Agency (EPA) categories, the five Globally Harmonized System of Classification and Labelling of Chemicals (GHS) categories, plus two other binary targets. \citet{mansouri2021} added $\pm 0.3$ log units to each predicted LD50 value because they said that repeated animal tests have natural variability and this margin help account for that, and also recommended reporting all LD50 predictions with this interval. However they did not use a similar margin on the classification endpoints which still returned only one class, which made it a natural fit to use conformal prediction.
+
+
+The organisers collected rat toxicity results from several public databases \citep{mansouri2021}. They then cleaned and deduplicated the dataset which left them with 11,992 chemicals in the final dataset. They splitted the dataset by ordering the chemicals by their toxicity values and added every fourth chemical to the evaluation set, which made the training and evaluation sets have a similar class distribution. The training set contained 8,994 rows and the evaluation set contained 2,998, making it around 75\% and 25\% of the dataset. \citet{mansouri2021} described this split as semirandom. This splitting method is important for conformal prediction because the coverage guarantee requires data exchangeability, which can be violated when datasets are split by chemical structure \citep{laghuvarapu2023}. In our experiments the calibration chemicals were randomly drawn from the official training set (Chapter~\ref{chap:methods}). Because the training and evaluation sets share the same toxicity distribution and were not separated by chemical structure, we assume they are exchangeable, although this remains an assumption, and cannot be formally proven, and statistical tests can only gather evidence against it \citep{vovk2022}.
+
+The dataset was downloaded from the supplementary materials of the CATMoS paper. Each row in the dataset represents one unique chemical and include its GHS class and a Simplified Molecular Input Line Entry System (SMILES) string. The SMILES string describes atoms and bonds as text \citep{weininger1988} e.g. the SMILES for ibuprofen is \texttt{CC(C)CC1=CC=C(C=C1)C(C)C(O)=O} where C and O means carbon and oxygen atoms, () show where additional atoms attach, = indicate a double bond and the two number 1s shows the atoms that connect to close a ring. SMILES strings can be converted into numerical features that can be used as inputs to the machine learning model, e.g. fingerprints are a type of features that encode the chemical structure into binary values to indicate whether structural features are present or absent. Chapter~\ref{chap:methods} describes the fingerprints used and how they are calculated. The GHS endpoint used in this thesis labels each chemical to one of five classes according to its LD50 value; class 1 contains the most toxic chemicals and class 5 the least toxic. Table~\ref{tab:ghs-classes} shows the GHS thresholds, hazard labels \citep{unitednations2023} and an example chemical and its LD50 value from the CATMoS dataset \citep{mansouri2021}.
+
+\begin{table}[htbp]
+\centering
+\caption[GHS toxicity classes]{GHS toxicity classes, hazard labels and example chemicals.}
+\label{tab:ghs-classes}
+\small
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}p{11mm}p{36mm}p{45mm}p{39mm}@{}}
+\toprule
+\textbf{Class} & \textbf{LD50 range} & \textbf{Label} & \textbf{Example (LD50)} \\
+\midrule
+1 & $\mathrm{LD50} \leq 5$ & Fatal if swallowed & Parathion (2.1) \\
+2 & $5 < \mathrm{LD50} \leq 50$ & Fatal if swallowed & Dichlorvos (30) \\
+3 & $50 < \mathrm{LD50} \leq 300$ & Toxic if swallowed & Theophylline (225) \\
+4 & $300 < \mathrm{LD50} \leq 2000$ & Harmful if swallowed & Ibuprofen (636) \\
+5 & $\mathrm{LD50} > 2000$ & May be harmful if swallowed & Acetic acid (3310) \\
+\bottomrule
+\end{tabular}
+\tabnote{LD50 values are shown in mg/kg.}
+\end{table}
+
+Figure~\ref{fig:ghs-distribution} shows the class counts in the training and evaluation sets. The counts include only chemicals that have a GHS class and the ones without a GHS class were omitted from this count, including 34 training and 11 evaluation rows. The class distribution is fairly similar in both sets. The dataset is heavily imbalanced as only around 2\% of the chemicals belong to class 1, while approximately 78\% belong to classes 4 and 5. Class 1 is both the rarest class and the most important class for safety, because it includes the most toxic chemicals. Because of this imbalance, this thesis measures the coverage for each class separately rather than relying on overall coverage alone that might hide undercoverage for rare classes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure-1.png}
+\caption[GHS class distribution]{GHS class distribution in the training (a) and evaluation (b) set.}
+\label{fig:ghs-distribution}
+\end{figure}
+
+\section{Conformal prediction}
+
+Conformal prediction is a machine learning framework developed in the past 25 years that build prediction sets or intervals containing the true label at user-chosen rate and doesn't require the data to have a specific distribution, it only requires data exchangeability \citep{astigarraga2025}. Usually a standard machine learning classifier outputs the class with the highest predicted probability, while conformal prediction outputs a set of possible classes such as $\{1,2,3\}$. The set can contain one or several classes and it can also be empty. Larger sets means greater uncertainty.
+
+The predicted probabilities of most machine learning classifiers (e.g. softmax) can be poorly calibrated or overconfident, so they are not a reliable measures of uncertainty. Conformal prediction can nonetheless use those probabilities to build prediction sets with a guarantee that the true class is included in the set with a probability of at least $1-\alpha$, where $\alpha$ is the error rate. Figure~\ref{fig:uncertainty} explains this process visually.
+
+\begin{figure}[htbp]
+\centering
+\begin{tikzpicture}[
+  stage/.append style={minimum height=14mm,text width=31mm,font=\small},
+  node distance=7mm
+]
+\node[stage] (heuristic) {Classifier confidence};
+\node[stage,right=of heuristic] (conformal) {\textbf{Conformal prediction}};
+\node[stage,right=of conformal] (rigorous) {Prediction sets with a coverage guarantee};
+\draw[flow] (heuristic) -- (conformal);
+\draw[flow] (conformal) -- (rigorous);
+\end{tikzpicture}
+\caption[Conformal prediction and uncertainty]{Conformal prediction uses calibration data to turn classifier confidence into prediction sets with a coverage guarantee \citep{angelopoulos2023}.}
+\label{fig:uncertainty}
+\end{figure}
+
+There are many conformal prediction splitting methods including cross-conformal prediction and full conformal prediction. In this thesis we specifically use split conformal prediction, also called inductive conformal prediction, which split the data into a training, a calibration and an evaluation set \citep{papadopoulos2002,angelopoulos2023}. The machine learning model is trained on the training set, the thresholds are created using the calibration set and the performance is measured on the evaluation set on unseen chemicals. These sets must remain separate in split conformal, because training and calibrating on the same chemicals can produce sets that are too small, and using the evaluation chemicals for training or calibration can give overly optimistic results. Cross-conformal and full conformal prediction use the available data differently but require more model fitting and are computationally expensive, as such they were not used in this experiment.
+
+In split conformal prediction the user chooses a target coverage before calibration e.g. a 90\% target coverage means that we ask the conformal prediction to include the true class in the sets at least 90\% of the time and the aim is to reach this target without having unnecessarily large sets. We check whether this goal is met by calculating empirical coverage on the evaluation set i.e. the proportion of evaluation chemicals whose prediction set contains the true class, its like the prediction sets' accuracy. Ideally, the empirical coverage should equal the user-chosen target without producing large sets. If the measured (or empirical) coverage is below the target, this means that the method is undercovered, which can indicate that the validity guarantee does not hold (perhaps if the data is not exchangeable); and coverage above the target means the method is overcovering which most of the time comes at the cost of larger sets, and this coverage can be calculated overall or for each class separately. We refer to the empirical coverage as coverage in this thesis and is not to be confused with the target coverage which is a user-defined rate. The empirical coverage and user-defined target coverage should ideally be equal.
+
+The target coverage is written as $1-\alpha$ where $\alpha$ is the error rate, so a 90\% target coverage equal to an error rate of $\alpha=0.10$ while 80\% target corresponds to $\alpha=0.20$. The coverage guarantee offered by conformal prediction requires that the calibration and the new chemicals we later predict to be exchangeable, meaning that they come from the same population using the same sampling process \citep{vovk2022}. Independent and identically distributed (i.i.d.) data satisfy this condition. Conformal prediction calculate a nonconformity score $s(x,y)$ for each class which then decide which class are to be included in the set. There are many ways to calculate this score and most of them use the probabilities predicted by the trained classifier. Simply put, the score measures how "unusual" a class is for a given chemical, a lower score means the class looks more likely, while a higher score means it looks more unusual. It is the opposite of the predicted probabilities where higher probabilities means more likely. The conformal prediction calculate one nonconformity score for each calibration chemical and it use only the predicted probability of the true class. And for new chemicals where the true class is unknown, conformal prediction calculate a score for every class, we call these candidate classes. The classes with scores equal or lower than the threshold created during calibration enter the prediction set; if every class' score exceeds the threshold, then the set would be empty. Section~\ref{sec:scores} describes the two nonconformity scores used in this thesis, which are LAC and RPS.
+
+As discussed above, conformal prediction has a calibration stage and a prediction stage. In the calibration stage we create the threshold to then use in the prediction stage. In the calibration stage and after calculating the nonconformity score for each calibration chemical using their true classes, we then sort these scores from smallest to largest, and the threshold is the score at position $r$, where
+\begin{equation}
+r=\left\lceil(n+1)(1-\alpha)\right\rceil
+\label{eq:calibration-rank}
+\end{equation}
+Here $r$ is the position in the ordered list, $n$ is the number of calibration chemicals and $\alpha$ is the allowed error rate chosen by the user. The threshold $q$ is the score at position $r$. If $r>n$ then no score would be available as it would be out of the list of scores, so the threshold would be infinite, in this case the sets would include all classes. In the prediction stage, a score is calculated for each class of every new chemical, and the scores are compared to this threshold, and every candidate class whose score is at or below $q$ would be included in the set. The returned set would be empty if all five scores are above $q$, and would include all classes if all five scores are at or below $q$.
+
+\section{Nonconformity scores}
+\label{sec:scores}
+
+\textbf{Least ambiguous set-valued classifier.} \citet{sadinle2019} proposed the least ambiguous set-valued classifier (LAC) as nonconformity score that aim to build the smallest prediction sets with a user chosen error rate while minimising the ambiguity i.e. the size of the output. It is one of the simplest and most widely used scores. It is defined as:
+\begin{equation}
+s(x,y)=1-p_y(x)
+\end{equation}
+where $p_y(x)$ is the predicted probability for chemical $x$ belong to class $y$,and is outputted by the pretrained model; a high predicted probability results in a low nonconformity score. LAC calculates the score for each class separately and does not take into account the neighbouring classes or how far apart the classes are which makes it a non-ordinal score. To understand how this work in practice we consider a chemical with the predicted probabilities $[0.40,0.12,0.30,0.10,0.08]$ for classes 1 to 5 and the calibration step resulted in a threshold of 0.76. A set would include a class if its nonconformity score is 0.76 maximum, also written as $1-p_y(x)\leq0.76$, we can also say that its predicted probability must be at least 0.24. In this example classes 1 and 3 are higher than 0.24 and meets the threshold while classes 2, 4 and 5 does not so the returned set would be $\{1,3\}$, and it is noncontiguous because it excludes class 2 which lies between the two included classes. This is a good example to show that LAC can return noncontiguous sets, but not all LAC set are noncontiguous. The sets are noncontiguous mainly when the predicted probabilities are bimodal or multimodal in non-neighbouring classes. The noncontiguous sets are valid but unsuitable for ordinal classification \citep{dey2023,lu2022}. Next we introduce an ordinal score that takes into account the class order and might be more suitable for ordinal classification.
+
+\textbf{Ranked probability score.} The ranked probability score (RPS) \citep{epstein1969} is a score that was originally developed for weather forecasting to evaluate ordered probabilistic categories. Only recently, it has been used by \citet{galdran2023} and \citet{rafe2026} as an evaluation metric for ordinal classification, while \citet{haas2026} proposed it as a nonconformity score for ordinal classification. RPS is calculated by summing the squared differences between the cumulative predicted probabilities and cumulative class indicators. In this thesis we use the unnormalised version similar to Haas et al.'s released code. RPS is defined as such for five classes
+\begin{equation}
+s(x,y)=\sum_{j=1}^{4}\left(F_j(x)-c_j(y)\right)^2
+\label{eq:rps}
+\end{equation}
+where $p_\ell(x)$ is the predicted probability of candidate class $\ell$, $F_j(x)=\sum_{\ell=1}^{j}p_\ell(x)$ is the cumulative predicted probability up to class $j$, and $c_j(y)=0$ when $j<y$ and $1$ otherwise. To simplify this let's use an example, e.g. the cumulative indicator vector for class 2 is $[0,1,1,1,1]$ which include zeros before class 2 and ones from class 2 onward. The final term in Equation~\eqref{eq:rps} is always omitted since it always equals to zero. Therefore the calculations below only use the first four entries of each indicator vector. In Haas et al.'s paper the RPS formula was normalised by dividing it by $(K-1)$ where $K$ is the number of classes. But using the normalised or unnormilised version would yield exactly the same sets. Suppose a chemical with the predicted probabilities $[0.40,0.12,0.30,0.10,0.08]$ for classes 1 to 5, the cumulative probabilities would be $F_1(x)=0.40$, $F_2(x)=0.40+0.12=0.52$, $F_3(x)=0.40+0.12+0.30=0.82$, $F_4(x)=0.92$ and $F_5(x)=1.00$; the last cumulative probability equals to 1 always. To show how RPS works in the calibration step suppose the example chemical belongs to class 4. Then its cumulative indicator vector would be $[0,0,0,1]$ and its cumulative predicted probabilities are $[0.40,0.52,0.82,0.92]$, which is the same no matter which class the chemical belongs to. Now we apply Equation~\eqref{eq:rps} by subtracting the indicators from the cumulative probabilities, squaring the differences, and summing them:
+\[
+(0.40-0)^2+(0.52-0)^2+(0.82-0)^2+(0.92-1)^2\approx1.11
+\]
+The score for this calibration chemical is therefore 1.11, as a reminder, the calibration stage only calculate a score for the true class. This calculation is repeated for each calibration chemical, then we sort the scores, and take the $r$-th value as the threshold, similar to the LAC score. In the prediction step where the true class for the chemicals is unknown, we calculate a score for each candidate class. The cumulative indicator vectors for the candidate classes 1, 2, 3, 4, and 5 would be $[1,1,1,1]$, $[0,1,1,1]$, $[0,0,1,1]$, $[0,0,0,1]$ and $[0,0,0,0]$. The calculation for candidate class 3 would be:
+\[
+(0.40-0)^2+(0.52-0)^2+(0.82-1)^2+(0.92-1)^2\approx0.47
+\]
+This calculation is repeated for candidate class 1, 2, 4 and 5, so their scores are 0.63, 0.43, 1.11 and 1.95, respectively; and every class with a score equal or lower than the threshold is included in the prediction set. RPS incorporate the distance between classes and penalises distant errors more than errors in neighbouring classes.
+
+\begin{table}[htbp]
+\centering
+\caption[LAC and RPS prediction sets]{LAC and RPS scores and prediction sets for the example chemical.}
+\label{tab:score-example}
+\small
+\begin{tabular}{cccccc}
+\toprule
+\textbf{Class} & \textbf{Probability} & \textbf{LAC} & \textbf{Included by LAC?} & \textbf{RPS} & \textbf{Included by RPS?} \\
+\midrule
+1 & 0.40 & 0.60 & Yes & 0.63 & Yes \\
+2 & 0.12 & 0.88 & No & 0.43 & Yes \\
+3 & 0.30 & 0.70 & Yes & 0.47 & Yes \\
+4 & 0.10 & 0.90 & No & 1.11 & No \\
+5 & 0.08 & 0.92 & No & 1.95 & No \\
+\bottomrule
+\end{tabular}
+\tabnote{The threshold for LAC is 0.76 and for RPS is 0.65.}
+\end{table}
+
+Table~\ref{tab:score-example} list the predicted probabilities by the base classifier and the calculated scores for each method, then it says if the class was included in the set or not. It shows that even when they input the exact same probabilities, LAC and RPS can select different classes. This is because each method use a different calculation. The resulting set for LAC is $\{1,3\}$ and is noncontiguous because it has a gap at class 2, while the resulting set for RPS is $\{1,2,3\}$ and is contiguous. Those scores are plotted in Figure~\ref{fig:lac-rps} and would help show this visually.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure-2.png}
+\caption[LAC and RPS scores]{Scores and sets for LAC and RPS for one example chemical. The class is included if its score is below the dashed line, and the blue circles means the class was included and red cross means it was not.}
+\label{fig:lac-rps}
+\end{figure}
+
+Figure~\ref{fig:lac-rps}b shows that the RPS scores form a V-shape, and this is a known proprety of this method. In this case, they decrease from class 1 to class 2 ($0.63\rightarrow0.43$) and increase afterwards ($0.43\rightarrow0.47\rightarrow1.11\rightarrow1.95$). The RPS scores always decrease until the cumulative probability crosses 0.5 and then increase afterwards. The cumulative probability here is 0.40 at class 1 and 0.52 at class 2, so class 2 receives the lowest score. This V-shape proprety prevent gaps because it does not allow the score to rise above the threshold at one class and then fall below it at a later class, and it apply to all data points. In contrast LAC scores can rise and fall between the classes if separate classes receive high predicted probabilities (e.g. bimodal) as shown in Figure~\ref{fig:lac-rps}a. As we go from class 1 to class 5 the RPS score goes down until the cummulative probabilities reach 50\% and then it goes up, and never go down again which make it have contiguous sets all the time. \citep{haas2026} showed mathematical proofs that this always hold. The garantee that the sets are always contiguous only work when only one threshold is used for all classes; when using a separate threshold the RPS scores still form a V-shape but a middle class can have a stricter threshold than the classes around it which which would then result in a noncontiguous set.
+
+\section{Marginal and class-conditional calibration}
+
+Conformal prediction can be calibrated using marginal or class-conditional calibration, or other calibration methods are available but out of the scope of this thesis (e.g. group-conditional). For marginal calibration, only one threshold is calculated for all classes and guarantees coverage across the whole dataset on average. Class-conditional calibration instead calculate a separate threshold for each class and aims to reach the target coverage for each class. This matter more in heavily imbalanced datasets where a shared threshold can perform poorly on the minority classes because they contribute with very few calibration scores thus having little influence on the threshold. For example, suppose we set a target coverage of 90\% on a dataset with a similar class distribution to CATMoS i.e. 2\% class 1, 8\% class 2, 10\% class 3, 40\% class 4 and 40\% class 5. If the coverage of class 1 was only 60\%, class 2 was 70\%, class 3 was 84\%, class 4 was 94\%, and class 5 was 93\%, then the overall coverage would still be exactly 90\%, and one would assume that the coverage is reached except that is not for each class separately: ($0.02 \times 60\% + 0.08 \times 70\% + 0.10 \times 84\% + 0.40 \times 94\% + 0.40 \times 93\% = 90\%$). The overall coverage can therefore hide major failures on rare classes, and measuring the coverage for each class is important.
+
+Class-conditional calibration address this issue by calculating a separate threshold for each class \citep{vovk2013}, so the minority classes contribute fully to their thresholds. This is done by grouping the calibration chemicals by their true class, and apply Equation~\eqref{eq:calibration-rank} separately for each group. And in the prediction stage, when predicting a new chemical, each candidate class is compared with its own class' threshold, and each class would have its own coverage guarantee assuming exchangeability. For this to work, every class require enough calibration chemicals to produce a finite threshold e.g. at a 90\% target coverage, each class should have at least nine chemicals, while at a 95\% target each class should have at least 19. Otherwise the threshold is infinite and that class enters every prediction set.
+
+Using marginal calibration with RPS yield sets that are always contiguous but using separate thresholds can introduce gaps. Althought this was not explored before. Returning to the example in Section~\ref{sec:scores}, the RPS scores for classes 1 to 5 are 0.63, 0.43, 0.47, 1.11 and 1.95. Suppose class-conditional calibration gives thresholds of 0.70, 0.40, 0.50, 1.00 and 1.50, respectively. This means that classes 2, 4 and 5 are not included in the set since their scores exceed their thresholds but classes 1 and 3 are included, and the final set is $\{1,3\}$ which has a gap in class 2. This example shows how class-conditional thresholds can break the contiguity guaranteed by a shared threshold, but this does not mean this happen for all chemicals.
+
+\section{Noncontiguous sets}
+
+Contrary to RPS where the sets are noncontiguous only when using a conditional calibration, LAC instead can produce noncontiguous sets under either calibration. A very simple and straighforward was to fix this is to fill the gaps by adding every skipped class between the lowest and highest included classes e.g. $\{3,5\}$ becomes $\{3,4,5\}$ \citep{dey2023}. And empty sets remain empty. Because filling can only add classes, it cannot reduce coverage, thus does not break the coverage garantee but this comes at the cost of larger sets. In our five class example, only classes 2, 3 and 4 can be added because classes 1 and 5 cannot lie between two included classes, which mean that filling can increase the coverage only for classes 2, 3 and 4 but not for classes 1 and 5. Gap filling can make any set contiguous but at the cost of making the average set size a bit larger. Choosing between an ordinal and a gap filled non-ordinal score is a trade-off that must be tested on the dataset.

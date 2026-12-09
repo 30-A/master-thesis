@@ -1,0 +1,234 @@
+\chapter{Methodology}
+\label{chap:methods}
+
+\section{Experiment design}
+
+The experiment was designed around the three research questions. To answer the questions, we compared the ordinal RPS score against the non-ordinal baseline LAC in three steps. First, we tested both scores with marginal calibration. Next, we applied class-conditional calibration to check whether separate per-class thresholds improved the coverage of the minority classes. Finally, we filled noncontiguous sets and compared both scores under each calibration method. The overall coverage, coverage for each class, average set size and gap rate were used to test all methods, and all of them received the exact same predicted probabilities from the same classifier and same splits, so any differences in performance are attributed directly to the conformal methods. Figure~\ref{fig:workflow} shows the experiment workflow.
+
+\begin{figure}[htbp]
+\centering
+\newcommand{\stackcard}[5]{%
+  % Back card (50)
+  \draw[card] ({#1-#3/2+0.40},{#2-#4/2+0.40}) rectangle ({#1+#3/2+0.40},{#2+#4/2+0.40});
+  \node[idx] at ({#1+#3/2+0.38},{#2+#4/2+0.38}) {50};
+  % Diagonal ellipsis dots
+  \fill[black!75] ({#1+0.08},{#2+#4/2+0.205}) circle (0.55pt);
+  \fill[black!75] ({#1+0.17},{#2+#4/2+0.270}) circle (0.55pt);
+  \fill[black!75] ({#1+0.26},{#2+#4/2+0.335}) circle (0.55pt);
+  % Second card (2)
+  \draw[card] ({#1-#3/2+0.14},{#2-#4/2+0.14}) rectangle ({#1+#3/2+0.14},{#2+#4/2+0.14});
+  \node[idx] at ({#1+#3/2+0.12},{#2+#4/2+0.12}) {2};
+  % Front card (1)
+  \draw[card] ({#1-#3/2},{#2-#4/2}) rectangle ({#1+#3/2},{#2+#4/2});
+  \node[idx] at ({#1+#3/2-0.02},{#2+#4/2-0.02}) {1};
+  \node[align=center] at (#1,{#2-0.02}) {#5};
+}
+\resizebox{\linewidth}{!}{%
+\begin{tikzpicture}[
+  font=\sffamily\footnotesize,
+  >=latex,
+  card/.style={draw=black!75, fill=white, rounded corners=3pt, line width=0.55pt},
+  single/.style={card, align=center, inner sep=4pt},
+  idx/.style={anchor=north east, inner sep=1.2pt, font=\sffamily\tiny, text=red!75!black},
+  arr/.style={->, line width=0.6pt, draw=black!80}
+]
+
+% --- Column 1: Inputs (single cards) ---
+\node[single, minimum width=2.05cm, minimum height=1.24cm] (evalset) at (0.00, 4.00)
+  {\textbf{Evaluation}\\\textbf{Set}};
+
+\node[single, minimum width=2.05cm, minimum height=1.24cm] (trainset) at (0.00, 1.00)
+  {\textbf{Training}\\\textbf{Set}};
+
+% --- Column 2: 50 splits ---
+\stackcard{3.60}{2.00}{2.10}{1.24}{\textbf{Proper}\\\textbf{Training}}
+\stackcard{3.60}{0.00}{2.10}{1.24}{\textbf{Calibration}\\\textbf{Set}}
+
+% --- Column 3: Fitted classifier ---
+\stackcard{6.875}{2.00}{2.05}{1.24}{\textbf{ExtraTrees}}
+
+% --- Column 4: Shared predicted probabilities (symmetric) ---
+\stackcard{10.275}{4.00}{2.35}{1.24}{\textbf{Evaluation}\\\textbf{Probabilities}}
+\stackcard{10.275}{0.00}{2.35}{1.24}{\textbf{Calibration}\\\textbf{Probabilities}}
+
+% --- Column 5: Cut-off thresholds & prediction sets ---
+\stackcard{13.75}{4.00}{2.20}{1.24}{\textbf{Prediction}\\\textbf{Sets}}
+\stackcard{13.75}{0.00}{2.20}{1.24}{\textbf{Thresholds}}
+
+% --- Column 6: Final aggregated output (single card) ---
+\node[single, minimum width=2.05cm, minimum height=1.24cm] (eval) at (17.075, 4.00)
+  {\textbf{Evaluation}\\{\scriptsize Mean $\pm$ SD}};
+
+% --- Arrows ---
+% Training Set -> Proper Training (65%) & Calibration Set (35%)
+\draw[line width=0.6pt, draw=black!80] (trainset.east) -- (1.65, 1.00);
+\draw[arr] (1.65, 1.00) -- (1.65, 2.00) -- node[midway, above=1.5pt, font=\sffamily\scriptsize] {65\%} (2.55, 2.00);
+\draw[arr] (1.65, 1.00) -- (1.65, 0.00) -- node[midway, below=1.5pt, font=\sffamily\scriptsize] {35\%} (2.55, 0.00);
+
+% Proper Training -> ExtraTrees
+\draw[arr] (5.05, 2.00) -- (5.85, 2.00);
+
+% Evaluation Set -> Evaluation Probabilities
+\draw[arr] (evalset.east) -- (9.10, 4.00);
+
+% Calibration Set -> Calibration Probabilities
+\draw[arr] (5.05, 0.00) -- (9.10, 0.00);
+
+% ExtraTrees -> Evaluation Probabilities (up) & Calibration Probabilities (down)
+\draw[arr] (8.30, 2.00) -- (10.275, 2.00) -- (10.275, 3.38);
+\draw[arr] (10.275, 2.00) -- (10.275, 1.02);
+
+% Evaluation Probabilities -> Prediction Sets
+\draw[arr] (11.85, 4.00) -- (12.65, 4.00);
+
+% Calibration Probabilities -> Thresholds
+\draw[arr] (11.85, 0.00) -- (12.65, 0.00);
+
+% Thresholds -> Prediction Sets
+\draw[arr] (13.75, 1.02) -- (13.75, 3.38);
+
+% Prediction Sets -> Evaluation
+\draw[arr] (15.25, 4.00) -- (eval.west);
+
+\end{tikzpicture}%
+}
+\vspace{2mm}
+\caption[Experiment workflow]{Experiment workflow. The CATMoS training set is split 50 times into a proper training set (65\%) to train the ExtraTrees model and a calibration set (35\%) to create the thresholds. In each split the trained model predicts class probabilities for both the calibration chemicals and the fixed evaluation set. The calibration probabilities are used to create the thresholds for each compared method (RPS \& LAC using either one overall threshold or one threshold for each class). The prediction sets are then built by using these thresholds on the evaluation probabilities. And the results are measured on each split and reported as the average and standard deviation across all 50 splits.}
+\label{fig:workflow}
+\end{figure}
+
+If only one training/calibration split was done, the results would depend on which ''easy'' or "difficult" to predict chemicals happens to be in each set, and that is why we repeated the complete process 50 times while keeping the official evaluation set fixed. The evaluation set was never used for training, threshold calculation nor hyperparameter tuning. The main analysis used 90\% target coverage ($\alpha=0.10$), and an additional analysis used every integer target from 80\% to 95\% to test how the methods perform on other coverage targets. Two other supplementary analyses were used to improve the reliability and robustness of our results. The first one added the non-ordinal score APS and Ordinal APS score using a marginal calibration and a 90\% target coverage. They used the same probabilities and splits as RPS and LAC which allowed a direct comparison. The second analysis repeated the RPS and LAC experiment but using an unweighted ExtraTrees models (class\_weight=None in scikit-learn) to measure the effect of balanced class weights on the balanced accuracy and the prediction sets. Both the wighted and unweighted settings used the same splits, tuning grid and evaluation chemicals. The additional APS and Ordinal APS scores were test using marginally calibration only, and the class-weight analysis was used as an ablation only and the main metrics reported in this thesis comes from the class-weighted experiment.
+
+\section{Data and features}
+
+The two dataset files that we used in this thesis were downloaded from the Supplementary Materials of the CATMoS paper \citep{mansouri2021}. The file names are \texttt{TrainingSet.xlsx} and \texttt{Evaluation\_set.xlsx}, and they are publicly available. The training/calibration splits used chemicals from \texttt{TrainingSet.xlsx}, while \texttt{Evaluation\_set.xlsx} was only used to evaluate and calculate the metrics for the prediction sets. Both files had the exact same structure with one chemical per row. Among other columns, \texttt{Canonical\_QSARr} contained the SMILES strings used to calculate the input features for the classifier, and \texttt{GHS\_category} contained the true class for each chemical. Every row with a missing GHS class was dropped. Then the function \texttt{Chem.MolFromSmiles} from the cheminformatics library RDKit was used to convert the remaining SMILES strings into molecule (Mol) objects that are required for feature calculation. One SMILES from the training set was not able to be parsed by RDKit and was therefore dropped. Then we used RDKit's \texttt{MACCSkeys.\allowbreak GenMACCSKeys} function to calculate the MACCS fingerprints. The final chemical counts after these steps is shown in Table~\ref{tab:preprocessing}.
+
+\begin{table}[htbp]
+\centering
+\caption[Rows removed during preprocessing]{Rows removed during preprocessing and final row counts.}
+\label{tab:preprocessing}
+\small
+\begin{tabular}{lcccc}
+\toprule
+\textbf{Set} & \textbf{Original} & \textbf{No GHS} & \textbf{Unreadable} & \textbf{Final} \\
+\midrule
+Training & 8,994 & 34 & 1 & 8,959 \\
+Evaluation & 2,998 & 11 & 0 & 2,987 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+MACCS fingerprints describe a chemical using 166 binary features, each one indicate whether a particular substructure or property is present or absent e.g. whether the molecule contains a nitrogen atom \citep{durant2002}, and the machine learning models use these features to learn pattern on the data and help predict how toxic a chemical is. MACCS were chosen because they produce a compact, fixed-length feature vector for each chemical, and they don't require to configure some settings like other features and they are more compact than other very high dimentianal fingerprints. And they are widely used in QSAR, as a recent benchmark across 1,092 ToxCast/Tox21 assays found that MACCS or Morgan fingerprints paired with random forest performed best compared to the other tested fingerprint/algorithm combinations \citep{kim2024}. Since all features are binary and on the same scale, no feature scaling was required, and all features were kept as inputs for the classifier without using feature selection. The feature selection already happens implicitly in the training process of the ExtraTrees, as the algorithm considers random subsets of features and selects informative ones and discard the others.
+
+\section{Data splitting and model training}
+
+To divide the 8,959 training set into a proper training and calibration set, we used stratified random splitting, which resulted in 5,823 proper training chemicals (65\%) and 3,136 calibration chemicals (35\%). This split was repeated 50 times and a new model was trained on the specific split. The Python library scikit-learn was used to generate all 50 splits using its \texttt{StratifiedShuffleSplit} function and 42 was used as the random seed to make all splits reproducible exactly. The 65/35 split ratio was chosen to provide sufficient data for model fitting while retaining a large calibration set for threshold calculation, this was an arbitrary choice. Splitting using stratification preserve the original class distribution in both sets but also gives every split the exact same class counts. This is important because the official training data contain only 171 class 1 chemicals, so stratification prevents too many of them from being allocated to one subset and leaving the other with too few. Each calibration set contained 60 class 1 chemicals which exceeds the minimum of 19 required for a finite class-conditional threshold at 95\% target coverage. Table~\ref{tab:split-distribution} shows the class counts and total number of chemicals in each subset.
+
+\begin{table}[htbp]
+\centering
+\caption[Class count in each split]{Class count in the proper training, calibration and evaluation sets.}
+\label{tab:split-distribution}
+\small
+\begin{tabular}{lcccccr}
+\toprule
+\textbf{Set} & \textbf{1} & \textbf{2} & \textbf{3} & \textbf{4} & \textbf{5} & \textbf{Total} \\
+\midrule
+Proper training & 111 & 371 & 785 & 2,056 & 2,500 & 5,823 \\
+Calibration & 60 & 199 & 423 & 1,107 & 1,347 & 3,136 \\
+Evaluation & 59 & 191 & 405 & 1,051 & 1,281 & 2,987 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Each proper training subset was used to train an ExtraTrees model using scikit-learn. ExtraTrees is an esemble model that builds many randomised decision trees, in our case 500 of them, and outputs five class probabilities for each chemical and these probabilities are then used to calculate the LAC and RPS scores. We chose ExtraTrees \citep{geurts2006} because it was already used for acute oral toxicity prediction on the CATMoS dataset by other studies \citep{vukovic2019,gadaleta2019}. But also because it fits every tree on the full training set rather than a random subsample unlike random forest, therefore keeping all 111 class 1 chemicals available to every tree. It is also very computentianaly efficient, which made the 50 repeated splits plus cross validation tuning more practical. The classifier used 500 trees, balanced class weights, \texttt{n\_jobs = -1} to use all available CPU cores and \texttt{random\_state = 42} for reproducibility. All other parameters we kept to their default scikit-learn values except \texttt{min\_samples\_leaf} which was tuned as described below.
+
+We used balanced class weights to address class imbalance and this was done by assigning higher penalties to misclassified minority classes during trainig and lower penalties to majority classes. This reduce the risk that the model focus too much on the majority classes during training and overlook the minority ones. But using balanced class weights can cause a model to overestimate the probabilities of rare classes, so we addressed this by comparing the weighted vs unweighted models and their prediction sets. \texttt{min\_samples\_leaf} was the only  ExtraTrees parameter tuned using a grid search on the values $\{1,2,5,10\}$. This search was done using a three-fold stratified cross-validation inside each proper training set without using the calibration nor the evaluation chemicals in any way; and this parameter set the minimum number of samples required in a final leaf so the tree stops splitting when a child leaf contain fewer samples than this number. The optimizer used for the gridsearch was log loss because it focuses on the probability and penalises confident mistakes more strongly. This is more appropriate for conformal prediction since it work directly with the predicted probabilities. Accuracy, in contrast, considers only whether the highest probability class is correct and treats incorrect predictions made with 51\% and 99\% confidence identically. The parameter tuning was more focused on the predicted probabilities quality rather than the overall accuracy. The splits, cross-validation folds and base classifier all used random seed 42 for reproducibility and concistency.
+
+\section{Conformal prediction}
+
+In each proper training/calibration split, the ExtraTrees classifier was fitted on the proper training subset and the calibration subset was used to calculate the conformal prediction thresholds. The trained classifier output five class probabilities for each calibration chemical. LAC and RPS use these probabilities to calculate one nonconformity score for the chemical's true class. For marginal calibration, the scores for the true class of all 3,136 calibration chemicals were sorted from smallest to largest and the score at the rank r from Equation~\eqref{eq:calibration-rank} is used as the threshold for the corresponding target. This was performed separately for LAC and RPS and repeated for every target and split. Class-conditional calibration followed the same process but the difference was that the calibration chemicals were grouped by their true class and a separate threshold was created for each class. Marginal calibration produce one threshold and class-conditional produce five thresholds.
+
+The pretrained classifier predicted five class probabilities for each evaluation chemical and these probabilities were used to calculate five LAC scores and five RPS scores for each chemical. As we recall from earlier, after the calibration step, in the prediction step we don't know the true class, so we calculate a score for all five classes. In marginal calibration we compare all five scores with the one threshold calculated during calibration, while in class-conditional calibration we compare each class score with its own threshold calculated during calibration. In both method, a class is included in the prediction set if its score was equal or below the corresponding threshold. The filled sets were created in another step for any noncontiguous set by adding any intermediate classes between the lowest and highest included classes, while keeping empty sets that way.
+
+For APS we used the non-randomised version of \citet{romano2020,dey2023}. In the calibration stage we ranked each calibration chemical's five classes from highest to lowest predicted probability. We then added those probabilities starting from the class with the highest predicted probability and stopping once the true class was included. This total was the chemical's APS score, and then we calculated this for all calibration chemicals and apply Equation~\eqref{eq:calibration-rank} to get the marginal threshold. In the prediction stage we rank each chemical's five classes in the same way and added them to the prediction set one by one starting from the class with the highest predicted probability and stopping as soon as their combined probability reached or exceeded the threshold calculcted in the calibration stage. For Ordinal APS we used the published script of \citet{lu2022} which build contiguous sets whose combined predicted probability exceeds a calibration threshold. In the calibration stage instead of calculating a nonconformity score for each sample, the script tests thresholds directly on the calibration set using 10,000 values from 0.999 to 0.001 and selects the value just above the point where calibration coverage drops to or below the target coverage. In the prediction stage each prediction set starts with the class having the highest predicted probability and expands one class at a time, adding whichever adjacent class has the higher predicted probability until their combined probability exceeds the threshold. 
+
+This procedure is repeated for all 50 splits and the same 2,987 evaluation chemicals were used each time for calculating the metrics. In the main experiment (RPS \& LAC) we calculated results for each score, calibration method and filling version, and MAMM was measured on contiguous sets only. Algorithms~\ref{alg:rps-cal} and~\ref{alg:rps-pred} explain how class-conditional RPS works.
+
+\begin{algorithm}[htbp]
+\caption{Class-conditional RPS calibration}
+\label{alg:rps-cal}
+\begin{algorithmic}[1]
+\Require Calibration chemicals with true labels and predicted probabilities; error rate $\alpha$
+\Ensure Calibrated class cutoffs $q_1, \ldots, q_5$
+\For{each class $k \in \{1,\ldots,5\}$}
+  \State Select the $n_k$ calibration chemicals with true label $k$
+  \State Compute their RPS scores $s(x,k)$ using Equation~\eqref{eq:rps} and sort from smallest to largest
+  \State Set $q_k$ to the $\lceil(n_k + 1)(1 - \alpha)\rceil$-th smallest score
+\EndFor
+\State \Return $q_1, \ldots, q_5$
+\end{algorithmic}
+\end{algorithm}
+
+\begin{algorithm}[htbp]
+\caption{Class-conditional RPS prediction}
+\label{alg:rps-pred}
+\begin{algorithmic}[1]
+\Require New chemical $x$ with predicted probabilities; calibrated cutoffs $q_1, \ldots, q_5$
+\Ensure Prediction set $C(x)$
+\State Compute the RPS score $s(x,k)$ for each class $k \in \{1,\ldots,5\}$ via Equation~\eqref{eq:rps}
+\State \Return $C(x) = \{k : s(x,k) \leq q_k\}$
+\end{algorithmic}
+\end{algorithm}
+
+\section{Evaluation metrics}
+
+We evaluated the conformal prediction sets and the base classifier separately. Every metric was calculated on the same fixed evaluation set of $N = 2{,}987$ chemicals. We calculated every metric for each split and combined all the 50 splits values using the mean and standard deviation (SD). To avoid repeating notation in the formulas below, let $i$ be the index of each evaluation chemical, its true GHS class is $y_i$, its original prediction set is $C_i$ and its filled set is $C_i^{\text{fill}}$. $N_k$ is the number of evaluation chemicals that belong to class $k$. The symbol $\mathbf{1}(\cdot)$ equals to $1$ when the statement inside the brackets is true and $0$ when it is false.
+
+\subsection*{Conformal prediction metrics}
+
+For the prediction sets we measured whether they contain the true class, how large the sets are on average, whether they are contiguous or not and how many single class or empty sets there are. The coverage, set size, singleton and empty set formulas below are written for the original sets $C_i$. For evaluating filled sets, we used the exact same formulas while switching $C_i$ with $C_i^{\text{fill}}$.
+
+\paragraph{Coverage.}
+The overall coverage is the percentage of prediction set that contains the true class, and this value is compared with the target coverage and should ideally be as close to it as possible. The empty sets and sets that does not contain the true classes are counted as misses because they do not contains the correct class. We also calculated the coverage for each class $k$ separately (Equation~\eqref{eq:class_coverage}) because the overall coverage (Equation~\eqref{eq:coverage}) alone can hide poor results on minority classes:
+\begin{align}
+\text{Coverage} &= \frac{100}{N} \sum_{i=1}^{N} \mathbf{1}(y_i \in C_i), \label{eq:coverage} \\
+\text{Coverage}_k &= \frac{100}{N_k} \sum_{i : y_i = k} \mathbf{1}(y_i \in C_i). \label{eq:class_coverage}
+\end{align}
+
+\paragraph{Set size.}
+A method can reach 100\% coverage simply by including all five classes in every set, that is why the coverage alone is not enough. We aim for the most efficient sets which give more specific and unambiguous predictions. To do this we calculate the average set size, which is the average of the class count in each prediction set over the whole evaluation chemicals. The notation $|C_i|$ stands for the number of classes in set $C_i$. An empty set adds $0$ to the sum and a full set adds $5$. We also calculate average set size separately for each class $k$ (Equation~\eqref{eq:class_set_size}) to see whether some classes have larger sets than others:
+\begin{align}
+\text{Average set size} &= \frac{1}{N} \sum_{i=1}^{N} |C_i|, \\
+\text{Average set size}_k &= \frac{1}{N_k} \sum_{i : y_i = k} |C_i|. \label{eq:class_set_size}
+\end{align}
+
+\paragraph{Singletons, empty sets and set size distribution.}
+Two methods can have the same average set size yet behave differently e.g. one method might output mostly two class sets while another mixes one class and three class sets, while both having the same average set size. Thus we calculate three other metrics to catch this difference. The singleton rate is the percentage of prediction sets that contain exactly one class; and the empty set rate is the percentage of sets that contain no classes at all:
+\begin{align}
+\text{Singleton rate} &= \frac{100}{N} \sum_{i=1}^{N} \mathbf{1}(|C_i| = 1), \\
+\text{Empty set rate} &= \frac{100}{N} \sum_{i=1}^{N} \mathbf{1}(|C_i| = 0).
+\end{align}
+We also measure the set size distribution for the target coverage of 90\% to check how often sets with $0, 1, 2, 3, 4$ or $5$ classes occur. These values are reported as percentages in Chapter~\ref{chap:results}.
+
+\paragraph{Gap rate and miss distance.}
+These are the two metrics that are specific to ordinal conformal prediction. Since our five classes are ordered, a prediction set that skip an intermediate class has a gap. We measure the gap rate on the original sets before filling. To fill the gaps we add every skipped class:
+\begin{equation}
+\text{Gap rate} = \frac{100}{N} \sum_{i=1}^{N} \mathbf{1}\bigl(|C_i^{\text{fill}}| > |C_i|\bigr).
+\end{equation}
+
+When a filled set misses the true class, we measure how far off it was using the mean absolute miscoverage magnitude (MAMM) \citep{haas2026}. Similar to \citet{haas2026} methodology, we didn not include any method that had any noncontiguous set. For each missed chemical we count how many steps separate the true class from the nearest class in the filled set. Suppose a filled set is $\{3, 4\}$ and the true class is~1. The nearest included class is~3 so the distance is $2$. MAMM averages these distances for all missed chemicals $\mathcal{M}$ excluding empty sets, and smaller values mean that missed predictions lie closer to the true toxicity class:
+\begin{equation}
+\text{MAMM} = \frac{1}{|\mathcal{M}|} \sum_{i \in \mathcal{M}} \min_{c \in C_i^{\text{fill}}} |y_i - c|.
+\end{equation}
+
+\subsection*{Base classifier metrics}
+
+And to evaluate the ExtraTrees classifier we calculated the recall for each class and the balanced accuracy. A standard classifier outputs the class with the highest predicted probability for each chemical, so we use this class to calculate the recall for each class $k$, which is the percentage of chemicals belonging to class $k$ that the model gets right. Balanced accuracy is the average of recall of the five class. This is a good metric for imbalanced datasets because every class receives equal weight no matter its size. This avoids the two most common classes (4 \& 5) from dominating the score:
+\begin{align}
+R_k &= \frac{100}{N_k} \sum_{i : y_i = k} \mathbf{1}(\hat{y}_i = k), \\
+\text{Balanced accuracy} &= \frac{1}{5} \sum_{k=1}^{5} R_k.
+\end{align}
+
+\section{Implementation}
+
+The full experiment was written using Python 3.13.18 using publicly available libraries; Pandas 2.3.3 was used for data handling; NumPy 2.1.3 was used to calculate the scores and metrics. NumPy was also used to create the RPS function using the exact same methodology of \citet{haas2026}'s released script on GitHub. Marginal calibration, class-conditional calibration and filling were also implemented using NumPy. Overall coverage, coverage within each class, average set size, gap rate, singleton rate, empty-set rate and MAMM were calculated using custom NumPy functions, and MAMM followed \citet{haas2026}'s method as well. Scikit-learn 1.6.1 was used for training the ExtraTrees, data splitting, cross-validation, recall, balanced accuracy and log-loss calculation. RDKit 2026.9.2 was used as the only cheminformatics' library, it is available in Python, and was used to parse the SMILES and calculate the 166 MACCS fingerprints.

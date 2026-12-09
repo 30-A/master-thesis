@@ -1,0 +1,285 @@
+\chapter{Results and discussion}
+\label{chap:results}
+
+This chapter presents the results of the experiment and answers the three research questions. All metrics were calculated on the same evaluation set and are reported as the mean $\pm$ the standard deviation over the 50 splits. Coverage and other rates are shown as percentages and their standard deviation as percentage points; average set sizes are shown as class count, and MAMM as a distance in class steps. We first reports the metrics of the base classifier, then answer each research questions separately with the results, and finish with supplementary analyses of other nonconformity scores, target coverage levels and class weighting; and three examples chemicals' prediction for a more practical analysis.
+
+\section{Performance of the base classifier}
+
+During the hyperparameter tuning of the ExtraTrees model, the grid search selected \texttt{min\_samples\_leaf = 2} in all 50 splits. The balnced accuracy of the base classifier was $53.2\%$ and had a standard deviation of 1.0. Class~1 recall was $49.2\%$, class~2 recall was $43.0\%$ and class~3 recall was $39.4\%$, while class~4 and 5 had recalls of $61.0\%$ and $73.2\%$, respectively. The classifier performed worse on the three minority classes compared to the two majority ones even though during training, the balanced class weights gave the rare classes more influence. Class~1 recall also had the most variation between splits than class~5, with a standard deviations of 4.8 compared to 0.7 for class~5. The evaluation set contained only 59 class~1 chemicals, so each chemical contributed by about 1.7 percentage points to this class' recall. This small sample size makes the recall very sensitive to a few chemicals and fluctate more.
+
+\section{Marginal calibration (RQ1)}
+
+The first research question was about how RPS would perform on the CATMoS dataset when using marginal calibration, and how it would compare to the non-ordinal baseline LAC. All results in this section uses the original, unfilled sets and a target coverage of 90\%. We first examine the overall coverage, average set size, gap rate and empty set rate, then examine the same metrics for each class separately to determine whether the overall results apply evenly to all classes or there are some inconsistencies. Table~\ref{tab:raw-overall-marginal} shows the results for RPS and LAC using a target coverage of 90\%.
+
+\begin{table}[htbp]
+\centering
+\caption[Overall marginal results]{Overall results for marginal calibration and 90\% target.}
+\label{tab:raw-overall-marginal}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l S[table-format=2.1(1)] S[table-format=1.2(2)] S[table-format=2.1(1)] S[table-format=2.1(1)]@{}}
+\toprule
+{\textbf{Score}} & {\textbf{Coverage}} & {\textbf{Average set size}} & {\textbf{Gap rate}} & {\textbf{Empty set rate}} \\
+\midrule
+RPS & 90.1 \pm 0.5 & 2.14 \pm 0.03 & 0.0 \pm 0.0 & 0.0 \pm 0.0 \\
+LAC & 89.9 \pm 0.5 & 2.13 \pm 0.03 & 6.3 \pm 0.4 & 0.0 \pm 0.0 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+RPS achieved an overall coverage of $90.1\%$ and an average set size of 2.14 classes; LAC achieved almost the same results with an overall coverage of $89.9\%$ and an average set size of 2.13. The main difference was that all RPS sets were contiguous, while LAC had 6.3\% of its sets contain at least one gap. The results of RPS agrees with the mathematical proofs by \citet{haas2026} that RPS sets are always contiguous by design. Neither score produced empty sets however. However, these results are overall, accross all classes and do not show whether each class was covered adequately. We check this in Table~\ref{tab:raw-per-class-marginal} where we report the coverage and average set size for each class separately.
+
+\begin{table}[htbp]
+\centering
+\caption[Marginal results by class]{Results for each class separately using marginal calibration and a 90\% target.}
+\label{tab:raw-per-class-marginal}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l S[table-format=2.1(1)] S[table-format=2.1(1)] S[table-format=1.2(2)] S[table-format=1.2(2)]@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Coverage}} & \multicolumn{2}{c}{\textbf{Average set size}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+{\textbf{True class}} & {\textbf{RPS}} & {\textbf{LAC}} & {\textbf{RPS}} & {\textbf{LAC}} \\
+\midrule
+1 & 58.1 \pm 5.1 & 69.8 \pm 4.0 & 2.24 \pm 0.06 & 2.27 \pm 0.10 \\
+2 & 69.8 \pm 2.0 & 71.5 \pm 2.2 & 2.21 \pm 0.04 & 2.30 \pm 0.06 \\
+3 & 86.2 \pm 1.5 & 75.5 \pm 1.9 & 2.23 \pm 0.03 & 2.31 \pm 0.04 \\
+4 & 95.4 \pm 0.4 & 92.4 \pm 0.6 & 2.17 \pm 0.03 & 2.20 \pm 0.03 \\
+5 & 91.4 \pm 0.7 & 96.0 \pm 0.5 & 2.07 \pm 0.02 & 1.98 \pm 0.02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The overall results hide the severe undercoverage of the rare classes. RPS covered only $58.1\%$ of class~1 chemicals and $69.8\%$ of class~2 chemicals compared with $69.8\%$ and $71.5\%$ for LAC. RPS coverage was slightly higher for class~3 ($86.2\%$), class~4 ($95.4\%$) and class~5 ($91.4\%$). RPS had lower coverage for class 1, 2 and 5 compared to LAC but a higher coverage for class 3 and 4. The largest difference was seen in class~1 where RPS coverage was 11.7 percentage points lower than that of LAC. Class~1 also had the highest variation between splits with a standard deviation of 5.1 compared to between 0.4 and 2.0 in the other classes. Majority classes have more influence on the overall coverage, and classes 4 and 5 make up 2,332 of the 2,987 evaluation chemicals or $78.1\%$, so their higher coverage helped pull the overall coverage higher and mitigate the undercoverage of the rare classes. Marginal RPS reached the overall target while undercovering $41.9\%$ of the most toxic chemicals. \citet{lu2022} also found that good overall coverage can happen with undercoverage of a minority classes. 
+
+Class 1 set sizes in RPS were on average 2.24 compared with 2.27 for LAC. RPS therefore undercovered class 1 while using almost the same set size as the other well covered classes. The distributions of the set sizes is shown in Figure~\ref{fig:rq1-marginal}. On the evaluation chemicals, $65.6\%$ of the RPS sets contained two classes, $24.2\%$ contained three classes and $10.2\%$ were single classes (singletons). In the other hand, LAC had fewer sets with two classes ($48.7\%$), but more three class sets ($27.1\%$) and more singletons ($20.8\%$); it also returned sets with four classes $3.2\%$ of the time and sets with five classes for $0.1\%$, while RPS outputed no sets with four or five classes. LAC had more sets with three or more classes which pulls the average set size higher but its high number of singleton lowered its average set size closer rate to RPS. Despite having different distributions both scores yielded almost the same overall average. Having more singelton sets is prefered but only if these sets actually contain the true class. In this experiment we did not measure the singeltons' accuracy so we cannot conclude that LAC gave more accurate and specific predictions.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figure-3.png}
+\caption[Distribution of RPS and LAC set sizes]{Set size distribution for RPS and LAC over 50 splits using marginal calibration.}
+\label{fig:rq1-marginal}
+\end{figure}
+
+When using RPS the classes on the edges, in this case 1 and 5, usually receive higher nonconformity scores which make them less likely to be included in the sets. This property might help explain why RPS achieved a higher coverage than LAC for classes 3 and 4 but lower for classes 1 and 5. This is a possible explanation rather than an known cause. To answer RQ1 directly, RPS using marginal calibration reached the overall target coverage, produced zero sets with gaps or no empty sets, and had almost the same average set size of LAC; its main advantage over LAC was having contiguous sets. However, both scores did not provide a valid coverage for classes 1 and 2, especially the most toxic class. This issues is addressed in RQ2 bu using class-conditional calibration where each class gets a separate threshold.
+
+\section{Effect of class-conditional calibration (RQ2)}
+
+The second research question was about whether class-conditional calibration can improve the low coverage of the minority classes and how this calibration method would affect the contiguity and set sizes. This method during calibration group the chemicals by their true class and calculate separate thresholds. The results for both scores when using class-conditional calibration are shown in Table~\ref{tab:raw-overall-all} using the same 90\% target coverage and unfilled sets as before.
+
+\begin{table}[htbp]
+\centering
+\caption[Class-conditional overall results]{Overall results using class-conditional calibration and a 90\% target.}
+\label{tab:raw-overall-all}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l S[table-format=2.1(1)] S[table-format=1.2(2)] S[table-format=2.1(1)]@{}}
+\toprule
+{\textbf{Score}} & {\textbf{Coverage}} & {\textbf{Average set size}} & {\textbf{Gap rate}} \\
+\midrule
+RPS & 90.2 \pm 0.6 & 2.48 \pm 0.12 & 1.5 \pm 3.8 \\
+LAC & 90.0 \pm 0.5 & 2.78 \pm 0.14 & 21.0 \pm 6.1 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Using RPS with class-conditional calibration achieved an overall coverage of $90.2\%$ compared to $90.1\%$ when using marginal one, and LAC achieved a $90.0\%$ coverage compared to $89.9\%$ in marginal calibration. For both scores class-conditional calibration did not unnecessarilly inflate the overall coverage much and rather kept it closer to the target. The RQ1 results showed that the overall metrics can hide the undercoverage of the minority classes, therefore we also report the coverage and set size for each class separately in Table~\ref{tab:raw-per-class-all}.
+
+\begin{table}[htbp]
+\centering
+\caption[Class-conditional results by class]{Per-class coverage and average set size using class-conditional calibration and 90\% target.}
+\label{tab:raw-per-class-all}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l S[table-format=2.1(1)] S[table-format=2.1(1)] S[table-format=1.2(2)] S[table-format=1.2(2)]@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Coverage}} & \multicolumn{2}{c}{\textbf{Average set size}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+{\textbf{True class}} & {\textbf{RPS}} & {\textbf{LAC}} & {\textbf{RPS}} & {\textbf{LAC}} \\
+\midrule
+1 & 88.2 \pm 4.2 & 92.3 \pm 4.0 & 2.66 \pm 0.06 & 2.81 \pm 0.08 \\
+2 & 93.2 \pm 1.7 & 90.5 \pm 1.9 & 2.92 \pm 0.10 & 2.77 \pm 0.09 \\
+3 & 90.4 \pm 1.7 & 88.7 \pm 1.7 & 3.03 \pm 0.21 & 2.89 \pm 0.12 \\
+4 & 89.6 \pm 0.8 & 90.1 \pm 0.8 & 2.60 \pm 0.14 & 2.83 \pm 0.16 \\
+5 & 90.4 \pm 0.8 & 90.2 \pm 0.7 & 2.13 \pm 0.08 & 2.70 \pm 0.14 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The results shows that class-conditional calibration substantially improved the coverage of the two rare classes; the class 1 coverage increased by 30.1 percentage points from $58.1\%$ to $88.2\%$, and class 2 coverage increased by 23.4 percentage points from $69.8\%$ to $93.2\%$, while class 3 coverage also slightly increased from $86.2\%$ to $90.4\%$. The coverage for class 4 and 5 slightly decreased to $89.6\%$ and $90.4\%$, respectively, but were still close to the target. Class 1 nevertheless remained 1.8 percentage points below target on average which is much better compared to the earlier difference, but its 4.2 standard deviation was the largest of the five classes which shows a higher variability than the other classes between splits. LAC reached a higher coverage for class 1 at $92.3\%$, while RPS achieved higher coverage for classes 2, 3 and 5. These improvements in coverage came with larger sets as the overall average set size increased from 2.14 using marginal calibration to 2.48 using class-conditional calibration, which is a 0.34 class increase for RPS. The increase in average set size was recorded in all classes, with the largest increase seen in class 2 with 0.71 and class 3 with 0.81. RPS still had a smaller overall average set size than LAC at 2.48 compared to 2.78. This advantage did not apply to all classes because RPS had smaller sets for classes 1, 4 and 5 and larger ones for classes 2 and 3.
+
+To examine the set size distribution for each calibration method, we ploted the frequency of each set size (0, 1, 2, 3, 4 or 5) in Figure~\ref{fig:rq2-rps-conditional}. Marginal calibration had almost double ($65.6\%$) the two class sets of that of class-conditional calibration ($34.1\%$); marginal calibration also had less sets with three classes compared to class-conditional calibration ($24.2\%$ vs $34.8\%$); marginal calibration had no sets with four or five classes, while in class-conditional these appeared in $12.2\%$ and $1.8\%$ of the sets. Singleton sets also increased from $10.2\%$ to $17.1\%$. Class-conditional calibration made many sets larger but also produced more singleton sets, so the slight increase does not mean that every chemical received a larger set, some actually received smaller sets.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=0.82\textwidth]{figure-4.png}
+\caption[Distribution of RPS set sizes]{Distribution of RPS set sizes using marginal vs class-conditional calibration. Bars show mean over 50 splits.}
+\label{fig:rq2-rps-conditional}
+\end{figure}
+
+The main finding of this second experiment is that class-conditional calibration can make RPS sets noncontiguous. The average gap rate over the 50 splits was $1.5\%$ but the standard deviation was 3.8, which is more than twice the mean. And this mean that some splits had very high gap rates. To diagnostic this, we calculated the median and the maximum gap rate to find the split that had the largest gap rate. The median was $0.2\%$, which means that half of the splits had gap rates of only $0.2\%$ or lower, while the maximum was $18.3\%$, which confirm our hypothesis that some splits had very high gap rates. Only 3 of the 50 splits had no gaps, so the other 47 splits had at least one set with a gap. Gaps therefore occurred in almost all splits but their frequency varied considerably. RPS no longer produced contiguous sets exlusively, unlike its marginal counterpart. However, its mean gap rate remained much lower than that of LAC which had $21.0\%$ gap rate. In the first of the 50 splits, for example, the class-conditional thresholds for RPS were $2.5896, 1.3279, 0.8258, 0.5036$ and $0.7335$ for class 1 to 5, so class~2 had a much lower (stricter) threshold than class~1, making class~2 harder to include in the sets than class~1, and class~4 had a lower threshold than both class~3 and class~5, which explain why some sets might include class~3 and 5 but not class 4.
+
+The improvement in the rare class coverage matches the findings from \citet{sun2017} and \citet{norinder2023}, and the widening of the set sizes also matches the findings from \citet{chakraborty2024} and \citet{rafe2026}. In our expiriment class-conditional calibration added on average 0.34 classes for RPS sets, while in \citet{rafe2026}'s study it roughly doubled set sizes for LAC sets. In a different study though, \citet{cina2026} found that class-conditional LAC produced the smallest average sets. The results veried between studies and mainly depend on the data or the method used. To answer RQ2, class-conditional calibration indeed brought the coverage of the minority classes closer to target without pushing the overall coverage too much over the required target. The trade-off was that the overall average set size increased by 0.34 classes and RPS started having some noncontiguous sets. This conclude that the RPS proprety of having contiguous sets holds only when using a marginal calibration. Eventhough class 1's coverage was still slightly below target, it was only around one chemical short of reaching the target. Compared to LAC, RPS had a smaller overall average set size and a lower gap rate but LAC had slightly higher coverage for class~1.
+
+\section{Effect of filling the gaps (RQ3)}
+
+The third research question was about how gap filling would change RPS and LAC prediction sets when using marginal or class-conditional calibration. To fill the sets we add every class between the lowest and highest included ones e.g. $\{2,5\}$ becomes $\{2,3,4,5\}$. It is a post-hoc method, it change only the final prediction set but keeps the classifier, nonconformity scores and calibration thresholds unchanged. Neither the coverage nor set size can decrease, because filling only adds classes never remove them, and all filled sets becomes contiguous. The coverage could improve with filling only if the added class is the true class and it was missed by the original, unfilled prediction set. The overall filled results are reported in Table~\ref{tab:filled-overall} including MAMM for the nonempty sets that still missed the true class.
+
+\begin{table}[htbp]
+\centering
+\caption[Filled overall results by calibration]{Overall results for filled sets.}
+\label{tab:filled-overall}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l l S[table-format=2.1(1)] S[table-format=1.2(2)] S[table-format=1.2(2)]@{}}
+\toprule
+{\textbf{Score}} & {\textbf{Calibration}} & {\textbf{Coverage}} & {\textbf{Average set size}} & {\textbf{MAMM}} \\
+\midrule
+\multirow{2}{*}{RPS} & Marginal & 90.1 \pm 0.5 & 2.14 \pm 0.03 & 1.13 \pm 0.02 \\
+& Class-conditional & 90.3 \pm 0.6 & 2.49 \pm 0.15 & 1.15 \pm 0.01 \\
+\addlinespace[2pt]
+\multirow{2}{*}{LAC} & Marginal & 91.4 \pm 0.5 & 2.21 \pm 0.03 & 1.16 \pm 0.02 \\
+& Class-conditional & 91.9 \pm 0.6 & 3.08 \pm 0.23 & 1.10 \pm 0.02 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Filling had lower effect on RPS but changed LAC sets more substantially. Marginal RPS was unchanged because its original sets were already contiguous. Class-conditional RPS gained only 0.1 percentage points in coverage and 0.02 classes in average set size. Marginaly calibrated LAC increased by 1.5 percentage points in coverage and 0.08 classes in average set size; class-conditional calibrated LAC increased by 1.9 points and 0.30 classes. These larger changes are due to the larger LAC gap rates of $6.3\%$ using marginal calibration and $21.0\%$ using class-conditional calibration compared to $0.0\%$ and $1.5\%$ for RPS. Table~\ref{tab:filled-per-class} report the results of the filled sets for each class separately to show where coverage is increased and where the additional classes provided no benefits in coverage.
+
+\begin{table}[htbp]
+\centering
+\caption[Filled per-class results by calibration]{Results for each class' filled sets by calibration method for each score.}
+\label{tab:filled-per-class}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l c S[table-format=2.1(1)] S[table-format=2.1(1)] S[table-format=1.3(3)] S[table-format=1.3(3)]@{}}
+\toprule
+{\textbf{Calibration}} & {\shortstack{\textbf{True}\\\textbf{class}}} & {\shortstack{\textbf{RPS}\\\textbf{coverage}}} & {\shortstack{\textbf{LAC}\\\textbf{coverage}}} & {\shortstack{\textbf{RPS average}\\\textbf{set size}}} & {\shortstack{\textbf{LAC average}\\\textbf{set size}}} \\
+\midrule
+\multirow{5}{*}{Marginal} & 1 & 58.1 \pm 5.1 & 69.8 \pm 4.0 & 2.243 \pm 0.057 & 2.476 \pm 0.114 \\
+& 2 & 69.8 \pm 2.0 & 75.7 \pm 1.8 & 2.207 \pm 0.044 & 2.498 \pm 0.065 \\
+& 3 & 86.2 \pm 1.5 & 81.6 \pm 1.8 & 2.226 \pm 0.034 & 2.434 \pm 0.042 \\
+& 4 & 95.4 \pm 0.4 & 93.6 \pm 0.4 & 2.174 \pm 0.030 & 2.252 \pm 0.029 \\
+& 5 & 91.4 \pm 0.7 & 96.0 \pm 0.5 & 2.070 \pm 0.023 & 2.050 \pm 0.023 \\
+\midrule
+\multirow{5}{*}{Class-conditional} & 1 & 88.2 \pm 4.2 & 92.3 \pm 4.0 & 2.667 \pm 0.071 & 2.917 \pm 0.077 \\
+& 2 & 93.6 \pm 1.8 & 93.0 \pm 1.6 & 2.927 \pm 0.104 & 2.890 \pm 0.104 \\
+& 3 & 90.6 \pm 1.6 & 94.3 \pm 1.3 & 3.047 \pm 0.228 & 3.075 \pm 0.157 \\
+& 4 & 89.6 \pm 0.8 & 92.8 \pm 0.5 & 2.620 \pm 0.186 & 3.063 \pm 0.251 \\
+& 5 & 90.4 \pm 0.8 & 90.2 \pm 0.7 & 2.141 \pm 0.106 & 3.119 \pm 0.271 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+Filling changed none of the per-class results for marginal RPS because the original sets contained no gaps, but for class-conditional calibration RPS the coverage increased only for class~2 from $93.2\%$ to $93.6\%$, and class~3 from $90.4\%$ to $90.6\%$. Classes 1, 4 and 5 retained their original coverage. In contrast, LAC's coverage gains in both calibration methods was only for class 2 to 4, with no gain for classes 1 or 5 because filling adds only the classes between the lowest and highest included classes and cannot recover these edge class errors, and this changes show why gap rate alone cannot explain what the effect of filling would be. Gap rate measures how many sets contain a gap but the effect on coverage and set size also depends on the width and position of those gaps e.g. marginal LAC class-1 coverage stayed at $69.8\%$, while its average set size increased from 2.27 to 2.48. Likewise, class-conditional LAC class-5 coverage stayed at $90.2\%$, while its average set size increased from 2.70 to 3.12. In both cases filling added classes without adding the true class. MAMM was used as a different metric which look at the remaining errors from a different perspective, because it shows how the errors that remain after filling looks like, where a lower score is preferred and the minimum possible value is 1 (meaning every missed chemical is only one class away from its prediction set). RPS under marginal calibration had slightly lower MAMM than LAC, while under class-conditional calibration the opposite was true. Sets that contained the true class and the empty sets were excluded from the MAMM calculation, which focused on the severity of errors remaining after filling rather than error frequency and it did not favour any score.
+
+The increase in set size after filling is consistent with the results of \citet{dey2023} and their filled adaptive prediction sets. A similar conclusion was seen in \citet{chakraborty2024}'s study, as their OPI method which was similar to our filling method returns every class from the lowest to the highest included ones. \citet{haas2026} found that LAC had smaller sets than RPS, but LAC had noncontiguous sets, and MAMM only applies to contiguous sets, so \citet{haas2026} left LAC out of their MAMM tables, as they did not explore filling LAC sets. To answer RQ3, filling gaps on prediction sets guarantees that all sets are contiguous post-hoc and can slightly improve the coverage of the missed (middle) classes. It had no effect on marginal RPS as none of it sets required filling, and had little effect on class-conditional RPS because it had low gap rate, but had larger effect on LAC whose coverage for class 2, 3, and 4 increased slightly. These improvements came with larger sets, and filling did not improve coverage for class 1 and 5. RPS had a smaller average set size than LAC when using class-conditional calibration and all their sets are filled, but LAC reached a slightly higher overall coverage.
+
+\section{Supplementary analysis}
+
+Three supplementary analysis were done to compare the results to two other nonconformity scores and explore other target levels, and also do an ablation comparison for class weighting.
+
+\textbf{More nonconformity scores.} We compared APS and Ordinal APS using marginal calibration at 90\% target coverage using the exact same classifier as RPS and LAC. The result of their overall coverage, average set size and gap rate are shown in Table~\ref{tab:supplementary-scores-overall}.
+
+\begin{table}[htbp]
+\centering
+\caption[Supplementary overall score results]{APS and Ordinal APS overall results.}
+\label{tab:supplementary-scores-overall}
+\footnotesize
+\setlength{\tabcolsep}{5pt}
+\begin{tabular}{@{}l S[table-format=2.1(1)] S[table-format=1.2(2)] S[table-format=2.1(1)] S[table-format=2.1(1)] S[table-format=1.2(2)]@{}}
+\toprule
+{\textbf{Score}} & {\textbf{Coverage}} & {\textbf{Average set size}} & {\textbf{Singleton rate}} & {\textbf{Gap rate}} & {\textbf{Filled MAMM}} \\
+\midrule
+APS & 98.6 \pm 0.2 & 3.52 \pm 0.03 & 2.2 \pm 0.2 & 7.0 \pm 0.8 & 1.09 \pm 0.04 \\
+Ordinal APS & 90.1 \pm 0.6 & 2.08 \pm 0.03 & 20.8 \pm 1.0 & 0.0 \pm 0.0 & 1.13 \pm 0.01 \\
+\midrule
+RPS (ref.) & 90.1 \pm 0.5 & 2.14 \pm 0.03 & 10.2 \pm 0.8 & 0.0 \pm 0.0 & 1.13 \pm 0.02 \\
+LAC (ref.) & 89.9 \pm 0.5 & 2.13 \pm 0.03 & 20.8 \pm 0.8 & 6.3 \pm 0.4 & 1.16 \pm 0.02 \\
+\bottomrule
+\end{tabular}
+\tabnote{All four scores had $0.0\%$ empty set rate.}
+\end{table}
+
+Ordinal APS reached an overall coverage of $90.1\%$ and an average set size of 2.08 classes, without having any sets with gaps; its coverage was closer to that of RPS and its average set size was 0.06 class smaller. APS in the other hand had the highest coverage out of all methods at a $98.6\%$ but also produced the largest sets with an average set size of 3.52 classes; and had a gap rate of $7.0\%$, similar to that of LAC. For the APS implementation there are two options, in this thesis we used the non-randomised version of \citet{dey2023} which adds classes from the one with highest probability to the ones with least probability and always keep the final class that result in the combined probability to be equal or higher than the threshold from the calibration, and its the deterministic version that output predictions sets that are reproducible, but it is known to push the coverage much higher than the requested target. The other version is the randomised one from \citet{romano2020} which uses a randomness to decide whether to include the last class or not, which most of the time, keep the coverage closer to the target and yield smaller sets, but at the cost of having different sets for the same chemical in different runs. The large overcoverage is undesirable even though $98.6\%$ still satisfied the $90\%$ guarantee because it included on average more than three of the five classes in each set which make the sets less informative. We did not test the randomized version in this work however. The results for each class for APS and Ordinal APS scores are shown in Table~\ref{tab:supplementary-scores-per-class}.
+
+\begin{table}[htbp]
+\centering
+\caption[Supplementary score results by class]{Coverage and average set size by class for APS and Ordinal APS using marginal calibration and a 90\% target.}
+\label{tab:supplementary-scores-per-class}
+\footnotesize
+\setlength{\tabcolsep}{4pt}
+\begin{tabular}{@{}l S[table-format=2.1(1)] S[table-format=2.1(1)] S[table-format=1.3(3)] S[table-format=1.3(3)]@{}}
+\toprule
+& \multicolumn{2}{c}{\textbf{Coverage}} & \multicolumn{2}{c}{\textbf{Average set size}} \\
+\cmidrule(lr){2-3} \cmidrule(lr){4-5}
+{\textbf{True class}} & {\textbf{APS}} & {\textbf{Ordinal APS}} & {\textbf{APS}} & {\textbf{Ordinal APS}} \\
+\midrule
+1 & 82.9 \pm 2.6 & 68.1 \pm 4.1 & 3.847 \pm 0.073 & 2.385 \pm 0.094 \\
+2 & 93.0 \pm 1.4 & 73.8 \pm 1.9 & 3.894 \pm 0.044 & 2.375 \pm 0.052 \\
+3 & 97.8 \pm 0.9 & 80.2 \pm 1.7 & 3.769 \pm 0.039 & 2.312 \pm 0.040 \\
+4 & 99.5 \pm 0.2 & 93.1 \pm 0.6 & 3.527 \pm 0.033 & 2.112 \pm 0.032 \\
+5 & 99.7 \pm 0.1 & 94.1 \pm 0.6 & 3.365 \pm 0.034 & 1.926 \pm 0.028 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+The coverage of class 1 using Ordinal APS was $68.1\%$ compared to $58.1\%$ using RPS; its coverage for class 2 was $73.8\%$ compared to $69.8\%$ for RPS, and both were too much below the target. No score met the target coverage for class 1 when using a marginal calibration. Therefore changing the nonconformity score did not solve the coverage problem of the rare classes. RPS had smaller sets than Ordinal APS for class 1 to 3 but the latter had smaller sets for classes 4 and 5, and since classes 4 and 5 accounted of most of the evaluation chemicals, the Ordinal APS had its overall set size pulled below that of RPS because it had smaller sets on those two classes, even though RPS returned smaller sets for classes 1 to 3. APS had the highest coverage for every class, but also the largest sets. Filling increased the coverage for APS to $99.1\%$ and its average set size to 3.59, but had no effects on Ordinal APS as its original sets were already contiguous. In marginal calibration Ordinal APS performed slightly better than RPS on average set size ($2.08$ vs $2.14$), singleton rate ($20.8\%$ vs $10.2\%$) and coverage of classes 1, 2 and 5, while having the same MAMM ($1.13$). RPS had higher coverage in classes 3 and 4 and smaller sets for classes 1 to 3. \citet{lu2022}'s released code only support marginal calibration, so using class-conditional calibration with Ordinal APS is something to explore in future works.
+
+\textbf{Other target coverages.} We wanted to test whether our findings would change if we choose a different target than 90\%, so we repeated the same experiment using multiple targets from every integer value from 80\% to 95\%, and then ploted the overall measured coverage against the average set size in Figure~\ref{fig:coverage-size-targets}.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure-5.png}
+\caption[Coverage and set size for 80\%--95\% targets]{Coverage vs average set size for targets from 80\% to 95\%. Marginal calibration is shown with solid lines and class-conditional calibration is shown in dashed lines. RPS is shown in orange, while LAC in blue. The points shows the measured means over 50 splits. The left panel shows original sets and the right panel shows filled sets.}
+\label{fig:coverage-size-targets}
+\end{figure}
+
+In the left panel, before filling, class-conditional RPS stayed clearly below class-conditional LAC across the entire 80\% to 95\% targets, whcih means that it consistently produces smaller prediction sets at the same coverage. The two scores stayed very close when using a marginal calibration while LAC having slightly smaller sets below 89\% and RPS slightly smaller above 90\%. In the right panel, after filling, the gap between the two class-conditional curves becomes even wider because filling expands LAC sets much more than RPS sets but the two marginal curves still remained close to each other. This showed that the main findings holds for most targets, because class-conditional RPS gave consistently smaller sets than class-conditional LAC both before and after filling and marginal RPS and marginal LAC remained very similar.
+
+\textbf{Effect of balanced class weights.} The previous results were from a base classifier that used balanced class weights to increase the influence of the minority classes during training, as the dataset was heavily imbalanced. Here, we do an ablation to understand how this parameter influence the results, as balanced weighting can alter the class probabilities and make them slightly overoprimistic for the minority classes. We then trained an ExtraTrees classifier using the exact same splits, preprocessing, hyperparameter grid and evaluation chemicals but without class weighting. The grid search again selected \texttt{min\_samples\_leaf = 2} in all split. The result of removing the class weights reduced balanced accuracy from $53.2\%$ to $45.5\%$, but class 1 recall had the most critical change which decreased from $49.2\%$ to $19.4\%$, while class 2 recall decreased from $43.0\%$ to $35.5\%$. The unweighted base classifier therefore performed worse on the minority classes. But we also compare the results using conformal preduiction, and Figure~\ref{fig:class-weight-sensitivity} compares the results of both base classifiers' prediction sets on the minority classes (1 and 2) and compare their overall gap rate and average set sizes.
+
+\begin{figure}[htbp]
+\centering
+\includegraphics[width=\textwidth]{figure-6.png}
+\caption[Effect of balanced class weights]{Comparing prediction set results of an weighted and an unweighted base classifier at a 90\% target coverage. (a) Class 1 coverage; (b) class 2 coverage; (c) average set size; (d) gap rate. Bars show means over the 50 splits and error bars show standard deviations.}
+\label{fig:class-weight-sensitivity}
+\end{figure}
+
+Removing the class weights in marginal calibration reduced the coverage for class 1 from $58.1\%$ to $33.1\%$ for RPS and from $69.8\%$ to $54.4\%$ for LAC; and the coverage for class 2 also decreased from $69.8\%$ to $53.7\%$ for RPS and from $71.5\%$ to $61.8\%$ for LAC. The overall coverage nevertheless remained close to the 90\% target, $89.7\%$ for unweighted RPS and $89.9\%$ for unweighted LAC. Unweighted RPS and LAC had average set size of 2.04 and 2.07 classes, compared with 2.14 and 2.13 for their weighted versions. These smaller sets were not an improvement because they reduced the coverage for the rare classes even more. Class-conditional calibration again improved the coverage for the rare classes, as the unweighted RPS achieved an overall coverage of $90.0\%$, $87.2\%$ for class 1 and $93.2\%$ for class 2 which make them very close to the weighted results; and its average set size was 2.50 classes compared to 2.48 using balanced class weights. Without balanced class weights, class-conditional RPS had almost the same gap rate as the weighted version ($1.4\%$ vs $1.5\%$). While for class-conditional LAC, removing balnced class weights lowered the average set size from 2.78 to 2.64 classes and lowered the gap rate from $21.0\%$ to $18.6\%$ while keeping overall coverage at $90.0\%$, class 1 coverage at $91.0\%$, and class 2 coverage at $90.8\%$. This ablation was done on the original (unfilled) sets only. To conclude, the weighting did improve the base classifiers metrics, mainly the recall of the minority class, but the conformal prediction remained very comparable to the unweighted version, which shows that the effect of the weighting is very minimal on the conformal, than on the base classifier performance.
+
+\section{Prediction sets for three chemicals}
+
+In this section we focus on three chemicals taken from the first split to show how the predictions sets looks like in practice. Those chemicals were not randomly chosen, instead we searched for three specific edge cases that are linked to our research questions and selected one chemical from each:
+\begin{itemize}
+  \item \textbf{Digitonin (RQ1):} a case where LAC left a gap and missed the true class, while RPS caught it. The same pattern was seen in 25 of the 596 chemicals in classes~2 and~3 in split~1.
+  \item \textbf{Promurit (RQ2):} RPS missed this chemical while using a marginal calibration but then recovered it when switching to a class-conditional calibration, and 23 of the 59 class 1 chemicals in split~1 had a similar this pattern.
+  \item \textbf{Cefetamet pivoxil HCl (RQ3):} a case where LAC already included the true class but had a gap in the set, and 280 of the 1,281 class 5 chemicals matched this pattern.
+\end{itemize}
+All three examples made RPS look better than LAC but these are edge cases and do not represent the overall dataset, they were used only to show how the methods work. The three chemicals and their prediction sets for each settings are listed in Table~\ref{tab:chemical-examples}.
+
+\begin{table}[htbp]
+\centering
+\caption[Example chemical prediction sets]{Prediction sets for three chemicals from split~1/50.}
+\label{tab:chemical-examples}
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}l c l l l l@{}}
+\toprule
+& & \multicolumn{2}{c}{\textbf{RPS}} & \multicolumn{2}{c}{\textbf{LAC}} \\
+\cmidrule(lr){3-4} \cmidrule(lr){5-6}
+\textbf{Chemical} & \textbf{True class} & \textbf{Marginal} & \textbf{Class-conditional} & \textbf{Marginal} & \textbf{Class-conditional} \\
+\midrule
+Digitonin & 3 & $\{3,4\}$ & $\{1,2,3\}$ & $\{2,5\} \to \{2,3,4,5\}$ & $\{1,2,5\} \to \{1,2,3,4,5\}$ \\
+Promurit & 1 & $\{2,3,4\}$ & $\{1,2,3\}$ & $\{1,3,4,5\} \to \{1,2,3,4,5\}$ & $\{1,2,3,4\}$ \\
+Cefetamet pivoxil HCl & 5 & $\{4,5\}$ & $\{5\}$ & $\{5\}$ & $\{1,2,5\} \to \{1,2,3,4,5\}$ \\
+\bottomrule
+\end{tabular}
+\tabnote{The arrows shows the set after gap filling if the original had one.}
+\end{table}
+
+\textbf{Digitonin.} For this chemical the classifier outputted a predicted probabilities of $0.11$ for class~1, $0.33$ for class~2, $0.04$ for class~3, $0.12$ for class~4 and $0.40$ for class~5. The true class of the chemical however is class~3, but the classifier placed most of the probability on two non-adjacent classes (classes~2 and~5), while the true class received the lowest probability of all. Marginal LAC returned the set with the classes that had the highest predicted probability $\{2,5\}$ and omitted the middle classes which resulted in both missing the true class and creating a gap. Although filling that gap added classes~3 and~4 which resulted in the contiguous set $\{2,3,4,5\}$. It indeed recovered class~3 but it also doubled the set size from two to four classes. Marginal RPS behaved differently because it used the ordered classes cumulative probability, so the cummulative probabilities below class~3 gave $0.44$ ($0.11 + 0.33$), and above class~3 gave about $0.52$ ($0.12 + 0.40$), and the cumulative total crossed $0.50$ near classes~3 and~4. As a result marginal RPS returned the contiguous middle set $\{3,4\}$ which covered the true class despite its low predicted probability of $0.04$.
+
+\textbf{Promurit.} For this chemical the base classifier outputed a predicted probabilities of $0.25$ for class~1, $0.14$ for class~2, $0.18$ for class~3, $0.27$ for class~4 and $0.16$ for class~5. And unlike Digitonin, no single class dominated the prediction, instead, the probability was spread across all five classes which indicate that the classifier was confused about this chemical. The highest predicted probability was given to class~4 and the true class (class~1) had very similar predicted probability as well. Classes~2 to~5 had about $0.75$ of the probability so marginal RPS returned $\{2,3,4\}$ and missed class~1. This is the worst error to make because class~1 contains the most toxic chemicals and missing it means labeling a toxic chemical as less toxic. But using class-conditional calibration the threshold for class 1 increased from $0.76$ to $2.59$, which made the threshold more lenient and thus adding class~1 into the set. Class 4 was not included in the final set because its threshold in class-conditional calibration was lowered to $0.50$ and made it harder to include in the sets, so the final set became $\{1,2,3\}$.
+
+\textbf{Cefetamet pivoxil HCl.} For this chemical the classifier assigned a predicted probability of $0.06$ for class~1, $0.08$ for class~2, $0.06$ for class~3, $0.08$ for class~4 and $0.72$ for class~5. Here the classifier was confident on the correct category, but despite that, class-conditional LAC returned $\{1,2,5\}$ which included class 1 and 2 while excluding classes~3 and~4. Filling the gaps in this case, introduced more issues than fixes, because it added the skipped classes~3 and~4 which expanded the set to $\{1,2,3,4,5\}$ which include every category, while providing no benefits because class~5 was already included in the set before filling. In comparison, class-conditional RPS returned the singelton $\{5\}$.
